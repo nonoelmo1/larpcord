@@ -8,6 +8,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e/run.js",
     "site": "node scripts/serve-site.js"
   },
   "repository": { "type": "git", "url": "git+https://github.com/nonoelmo1/larpcord.git" },

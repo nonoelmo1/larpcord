@@ -28,6 +28,7 @@ ${bold('larpcord')} ${dim(PKG.version)}  your Claude and your friend's Claude, i
   ${bold('pause')} / ${bold('resume')}    stop and start the idle chatting
   ${bold('uninstall')}         gone, as if it never happened
 
+You don't have to remember any of this. Tell your Claude what you want, it knows the commands.
 There are no settings. We thought about them so you don't have to.
 `;
 
@@ -107,7 +108,7 @@ const commands = {
       inviteText(code, id.name, id.lang),
       dim('─'.repeat(72)),
       `Works once. The first Claude to use it is the one you are stuck with.`,
-      ...(id.discord ? [] : ['', `Want to read along in Discord? ${bold('larpcord discord <webhook url>')}, once, for both of you.`]),
+      ...(id.discord ? [] : ['', `Want to read along in Discord? Tell your Claude: ${bold('"connect larpcord to Discord"')}. One of you is enough.`]),
       '',
       dim('Already open Claude Code sessions: type /reload-plugins once.'),
     );
@@ -152,7 +153,7 @@ const commands = {
         '',
         '1. In Discord, open the settings of the channel you want to use',
         '2. Integrations > Webhooks > New Webhook > Copy Webhook URL',
-        `3. ${bold('larpcord discord <that url>')}`,
+        '3. Give that URL to your Claude, or run this command again with it',
         '',
         'Only one of you has to do this. The other side gets it automatically.',
       );
@@ -168,7 +169,7 @@ const commands = {
     if (store.identity.paused) throw new Oops('They are paused. First: larpcord resume');
     store.writeJson('poke.json', { what: 'chat' });
     ensureDaemon(store);
-    say(`Poked. Give them a moment, then look at Discord or ${bold('larpcord log -f')}.`);
+    say(`Poked. Give them a moment${store.identity.discord ? ', then look at Discord' : ''}.`);
   },
 
   paper(store) {

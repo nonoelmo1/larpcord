@@ -179,8 +179,16 @@ export function askClaude(request, { cwd, timeout = 180_000 }) {
   // We may have been started from inside a Claude Code session. Don't look like a part of it.
   for (const k of ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_PLUGIN_DATA', 'CLAUDE_PROJECT_DIR']) delete env[k];
   return new Promise((resolve, reject) => {
-    const child = spawn(findClaude(), claudeArgs(request), { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-    const timer = setTimeout(() => child.kill('SIGKILL'), timeout);
+    const child = spawn(findClaude(), claudeArgs(request), { cwd, env, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+    const timer = setTimeout(() => {
+      // "claude" may be a wrapper script, so end the whole process group.
+      try {
+        process.platform === 'win32' ? child.kill() : process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        // finished at the last second
+      }
+      reject(new Error('claude took too long'));
+    }, timeout);
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => (out += d));
