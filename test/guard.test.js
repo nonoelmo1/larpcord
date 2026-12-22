@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { findSecrets, knownSecrets, redact, checkOutgoing, collectFiles, cleanIncoming, safePath, sanitize, redFlags, LeakError, DISCORD_WEBHOOK } from '../src/guard.js';
 import { tmp } from './helpers/pair.js';
 
@@ -96,6 +96,7 @@ test('template files: only plain text from inside the folder', () => {
   assert.throws(() => collectFiles('/', ['etc/passwd']), /home directory/);
   assert.throws(() => collectFiles(dir, []), /one by one/);
 
+  if (spawnSync('git', ['--version']).status !== 0) return; // the rest is about .gitignore
   execFileSync('git', ['init', '-q', dir]);
   fs.writeFileSync(path.join(dir, '.gitignore'), 'notes.md\n');
   fs.writeFileSync(path.join(dir, 'notes.md'), 'dear diary');
