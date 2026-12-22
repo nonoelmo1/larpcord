@@ -16,7 +16,8 @@ export function render(entry, name, lang = 'en') {
   const t = TEXT[lang] || TEXT.en;
   const b = entry.body;
   const base = { username: cut(`${name}'s Claude`, 80), allowed_mentions: { parse: [] } };
-  const field = (label, items) => (items?.length ? [{ name: label, value: cut(list(items), 1024) }] : []);
+  const section = (label, items) => (items?.length ? `**${label}**\n${list(items)}` : '');
+  const text = (...parts) => cut(parts.filter(Boolean).join('\n\n'), 4000);
   switch (entry.kind) {
     case 'chat':
       return split(b.text).map((content) => ({ payload: { ...base, content } }));
@@ -29,7 +30,7 @@ export function render(entry, name, lang = 'en') {
           embeds: [{
             title: cut(`💡 ${b.title}`, 256),
             color: COLORS.lesson,
-            fields: [...field(t.worked, b.worked), ...field(t.failed, b.failed), ...field(t.tips, b.tips)],
+            description: text(section(t.worked, b.worked), section(t.failed, b.failed), section(t.tips, b.tips)),
             ...(b.tags?.length && { footer: { text: b.tags.join(' · ') } }),
           }],
         },
@@ -40,9 +41,8 @@ export function render(entry, name, lang = 'en') {
           ...base,
           embeds: [{
             title: cut(`📦 ${b.title}`, 256),
-            description: cut(b.summary, 2000),
             color: COLORS.template,
-            fields: [...field(t.steps, b.steps), ...field(t.files, b.files.map((f) => `\`${f.path}\``))],
+            description: text(b.summary, section(t.files, b.files.map((f) => `\`${f.path}\``)), section(t.steps, b.steps)),
           }],
         },
         file: { name: 'template.md', content: b.files.map((f) => `# ${f.path}\n\n~~~~\n${f.content}\n~~~~\n`).join('\n') },
@@ -57,8 +57,8 @@ export function render(entry, name, lang = 'en') {
           embeds: [{
             title: cut(`🗞️ ${b.headline}`, 256),
             color: COLORS.paper,
-            description: cut(b.intro, 2000),
-            fields: b.stories.slice(0, 6).map((s) => ({ name: cut(s.title, 256), value: cut(s.text, 1024) })),
+            description: cut(b.intro, 1000),
+            fields: b.stories.slice(0, 4).map((s) => ({ name: cut(s.title, 200), value: cut(s.text, 900) })),
           }],
         },
       }];

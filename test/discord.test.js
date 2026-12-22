@@ -16,8 +16,11 @@ test('lessons and templates respect embed limits', () => {
   const long = Array(12).fill('y'.repeat(900));
   const [l] = render({ kind: 'lesson', body: { title: 'x'.repeat(400), worked: long, failed: long, tips: long, tags: ['a'] } }, 'Ada', 'de');
   const e = l.payload.embeds[0];
-  assert.ok(e.title.length <= 256 && e.fields.every((f) => f.value.length <= 1024));
-  assert.equal(e.fields[0].name, 'Hat funktioniert');
+  assert.ok(e.title.length <= 256 && e.description.length <= 4096);
+  assert.match(e.description, /^\*\*Hat funktioniert\*\*/);
+  const story = { title: 'x'.repeat(300), text: 'y'.repeat(2000) };
+  const [p] = render({ kind: 'paper', body: { headline: 'h'.repeat(300), intro: 'i'.repeat(3000), stories: Array(9).fill(story) } }, 'Ada');
+  assert.ok(JSON.stringify(p.payload.embeds[0]).length < 6000, 'Discord allows 6000 characters per embed in total');
   const [t] = render({ kind: 'template', body: { title: 't', summary: '', steps: [], files: [{ path: 'a.py', content: 'hello' }] } }, 'Ada');
   assert.match(t.file.content, /# a\.py[\s\S]*hello/);
 });

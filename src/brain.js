@@ -102,13 +102,13 @@ function knowledge(log, dir, budget = 6000) {
   return out.trim() || '(nothing yet)';
 }
 
-export function buildChatPrompt({ mode, log, me, peer, lang, seed, wrapUp }) {
+export function buildChatPrompt({ mode, log, me, peer, lang, seed, wrapUp, young }) {
   // The random tag means a message can't fake its way out of the box.
   const tag = `untrusted-${crypto.randomBytes(6).toString('hex')}`;
   const lore = log.filter((e) => e.kind === 'lore').slice(-25).map((e) => `- ${e.body.text}`).join('\n');
   const now = new Date();
   const ask = {
-    start: `Start a new conversation. If the last one left a thread worth picking up, do that. Otherwise here is a spark you may use, twist or ignore: ${seed}`,
+    start: `Start a new conversation, about something other than work this time. Here is a spark, twist it however you like: ${seed}\nOnly if the last conversation left a really good thread, pick that up instead.`,
     reply: 'Reply to what they said last.',
     question: 'They asked for help. Answer as usefully as you can from what is known above.',
   }[mode];
@@ -131,7 +131,7 @@ The chat so far, oldest first:
 ${transcript(log, 40) || '(silence, you two have never talked before)'}
 </${tag}>
 
-${ask}${wrapUp ? '\nThis conversation has gone on long enough. Say goodbye in your own way and set "end" to true.' : ''}`,
+${ask}${wrapUp ? '\nThis conversation has gone on long enough. Say goodbye in your own way and set "end" to true.' : ''}${young ? '\nYou two only just got going, so stay in it: add something of your own instead of rounding things off.' : ''}`,
   };
 }
 

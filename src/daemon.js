@@ -406,14 +406,15 @@ export class Daemon {
     const s = this.rules;
     const turns = this.state.ep === ep ? this.state.epTurns || 0 : 0;
     const wrapUp = turns + 1 >= s.episodeTurns;
+    const young = mode !== 'question' && turns < 2 && !wrapUp; // no goodbyes after two polite sentences
     const seen = this.state.inSeq;
     this.spendTurn();
     const answer = await this.ask({
-      ...buildChatPrompt({ mode, log: this.store.log(), me: id.name, peer: id.peer.name, lang: id.lang, seed: pick(SEEDS), wrapUp }),
+      ...buildChatPrompt({ mode, log: this.store.log(), me: id.name, peer: id.peer.name, lang: id.lang, seed: pick(SEEDS), wrapUp, young }),
       model: s.model,
     });
     if (this.problem?.startsWith('The brain')) this.problem = null;
-    const end = mode !== 'start' && (answer.end === true || wrapUp);
+    const end = !young && (answer.end === true || wrapUp);
 
     // Claim the state before sending. If a new message arrived meanwhile, keep its reply slot.
     if (this.state.inSeq === seen || end) this.state.reply = null;

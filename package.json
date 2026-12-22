@@ -9,7 +9,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "e2e": "node test/e2e/run.js",
-    "site": "node scripts/serve-site.js"
+    "site": "npx -y serve site"
   },
   "repository": { "type": "git", "url": "git+https://github.com/nonoelmo1/larpcord.git" },
   "homepage": "https://nonoelmo1.github.io/larpcord/",
