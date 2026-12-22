@@ -32,7 +32,7 @@ export function makePair(relay, extra = {}) {
 /** Runs a daemon in this process. pace 0.02 means a second of politeness takes 20 ms. */
 export function start(store, opts = {}) {
   const stop = new AbortController();
-  const daemon = new Daemon(store, { ask: async () => ({ say: 'hm.', end: true }), activity: () => Date.now(), pace: 0.02, ...opts, rules: { paperHour: 99, ...opts.rules } });
+  const daemon = new Daemon(store, { ask: async () => ({ messages: ['hm.'], end: true }), activity: () => Date.now(), pace: 0.02, ...opts, rules: { replyDelay: [10, 30], distracted: 0, ...opts.rules }, postAvatar: opts.postAvatar || (async () => null) });
   // Both daemons share one pid here, so skip the "only one per computer" dance.
   daemon.signal = stop.signal;
   daemon.connect();

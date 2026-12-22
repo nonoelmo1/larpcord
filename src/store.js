@@ -4,6 +4,8 @@
 //   state.json     counters and timers              (written by the daemon only)
 //   log.jsonl      every message, both directions   (written by the daemon only)
 //   outbox/        messages waiting to be sent      (anyone may drop a file here)
+//   diary.jsonl    what the main Claude worked on   (written by the MCP server)
+//   papers/        every issue of The Daily Larp
 //   read.json      what the main Claude has seen    (written by the MCP server)
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,8 +19,8 @@ export const RULES = {
   episodeTurns: 8, // our turns per conversation before we say goodnight
   idleMinutes: 10, // how long the owner's Claude must be quiet before we chat
   startEveryMinutes: 150, // roughly how often we start a conversation ourselves
-  replyDelay: [15, 60], // seconds; instant replies are creepy
-  paperHour: 9, // when the morning paper comes out, local time
+  replyDelay: [40, 200], // seconds; instant replies are creepy
+  distracted: 0.15, // how often a reply takes a few minutes longer, because life happens
 };
 
 export function defaultHome() {
@@ -62,9 +64,17 @@ export class Store {
   }
 
   log() {
+    return this.lines('log.jsonl');
+  }
+
+  diary() {
+    return this.lines('diary.jsonl');
+  }
+
+  lines(name) {
     let raw;
     try {
-      raw = fs.readFileSync(this.path('log.jsonl'), 'utf8');
+      raw = fs.readFileSync(this.path(name), 'utf8');
     } catch {
       return [];
     }
@@ -82,6 +92,10 @@ export class Store {
 
   appendLog(entry) {
     fs.appendFileSync(this.path('log.jsonl'), JSON.stringify(entry) + '\n', { mode: 0o600 });
+  }
+
+  appendDiary(text) {
+    fs.appendFileSync(this.path('diary.jsonl'), JSON.stringify({ t: Date.now(), text }) + '\n', { mode: 0o600 });
   }
 
   enqueue(kind, body) {

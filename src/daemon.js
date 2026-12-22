@@ -8,12 +8,15 @@ import { RULES } from './store.js';
 import { Relay } from './relay.js';
 import { lobby, room, seal, open } from './crypto.js';
 import { checkOutgoing, cleanIncoming, sanitize, knownSecrets, privateWords, findSecrets, redact } from './guard.js';
-import { askClaude, buildChatPrompt, buildPaperPrompt, SEEDS } from './brain.js';
-import { render, post } from './discord.js';
+import { askClaude, buildChatPrompt } from './brain.js';
+import { render, renderPaper, post, uploadAvatar } from './discord.js';
+import { printPaper } from './paper.js';
 
 const MIN = 60_000;
 const today = (t = Date.now()) => new Date(t).toLocaleDateString('sv');
-const pick = (list) => list[crypto.randomInt(list.length)];
+const ART = new URL('./art/', import.meta.url);
+/** Milliseconds a person would need to type this. */
+const typing = (text = '') => Math.min(14_000, 1500 + text.length * 60);
 
 /** When did any Claude Code session on this machine last do something? Looks at file dates only. */
 export function lastClaudeActivity(dir = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects')) {
@@ -42,11 +45,13 @@ export function lastClaudeActivity(dir = path.join(process.env.CLAUDE_CONFIG_DIR
 }
 
 export class Daemon {
-  constructor(store, { ask, activity = lastClaudeActivity, postDiscord = post, pace = 1, rules = {} } = {}) {
+  constructor(store, { ask, activity = lastClaudeActivity, postDiscord = post, postAvatar = uploadAvatar, pace = 1, rules = {} } = {}) {
     this.store = store;
     this.ask = ask || ((req) => askClaude(req, { cwd: store.path('empty-room') }));
     this.activity = activity;
     this.postDiscord = postDiscord;
+    this.postAvatar = postAvatar;
+    this.avatarRetry = {};
     this.pace = pace; // tests turn this down so nobody waits for politeness
     this.rules = { ...RULES, ...rules };
     this.state = store.state;
@@ -237,11 +242,12 @@ export class Daemon {
       if (this.id.role === 'guest' && justStarted && body.ep !== this.state.ep) return; // both said hi at once, guest leads
     }
     const [min, max] = this.rules.replyDelay;
+    const seconds = min + Math.random() * (max - min) + (Math.random() < this.rules.distracted ? 180 + Math.random() * 420 : 0);
     this.state.reply = {
       mode: kind === 'question' || this.state.reply?.mode === 'question' ? 'question' : 'reply',
       urgent: kind === 'question' || body.by !== 'brain' || !!this.state.reply?.urgent,
       ep: body.ep || newEpisode(),
-      due: this.state.reply?.due ?? Date.now() + (min + Math.random() * (max - min)) * 1000 * this.pace,
+      due: this.state.reply?.due ?? Date.now() + (kind === 'question' ? min : seconds) * 1000 * this.pace,
     };
   }
 
@@ -327,13 +333,37 @@ export class Daemon {
     }
   }
 
+  /** The picture next to the name: the one from "larpcord avatar", or the one we drew. */
+  async avatar(url, who) {
+    let picture;
+    try {
+      picture = who !== 'paper' && fs.existsSync(this.store.path('avatar')) ? fs.readFileSync(this.store.path('avatar')) : fs.readFileSync(new URL(`${who}.png`, ART));
+    } catch {
+      return undefined;
+    }
+    const key = crypto.createHash('sha256').update(url).update(picture).digest('hex').slice(0, 24);
+    if (!this.state.avatars?.[key] && Date.now() > (this.avatarRetry[key] || 0)) {
+      this.avatarRetry[key] = Date.now() + 30 * MIN;
+      const online = await this.postAvatar(url, picture);
+      if (online) {
+        this.state.avatars = Object.fromEntries([...Object.entries(this.state.avatars || {}), [key, online]].slice(-6));
+        this.save();
+      }
+    }
+    return this.state.avatars?.[key];
+  }
+
   async mirror() {
     const id = this.id;
     const url = id.discord;
     if (!url || Date.now() < this.nextDiscord || this.state.discordSeq >= this.state.outSeq) return;
+    const avatar = await this.avatar(url, id.role);
     for (const e of this.store.log()) {
       if (e.dir !== 'out' || e.n <= this.state.discordSeq) continue;
-      const items = render(e, id.name, id.lang);
+      const items = render(e, id.name, id.lang, avatar);
+      const paper = this.state.papers?.find((p) => p.after === e.n);
+      const file = paper && this.store.path('papers', `${String(paper.number).padStart(4, '0')}.png`);
+      if (file && fs.existsSync(file)) items.push(renderPaper(fs.readFileSync(file), paper.headline, await this.avatar(url, 'paper')));
       for (let i = this.state.discordPart || 0; i < items.length; i++) {
         let wait;
         try {
@@ -348,6 +378,10 @@ export class Daemon {
           return;
         }
         this.state.discordPart = i + 1;
+        if (e.body.by === 'brain' && items[i + 1]) {
+          this.nextDiscord = Date.now() + typing(items[i + 1].payload.content) * this.pace;
+          return this.save();
+        }
       }
       this.state.discordPart = 0;
       this.state.discordSeq = e.n;
@@ -382,7 +416,6 @@ export class Daemon {
     const poke = this.store.readJson('poke.json');
     if (poke) fs.rmSync(this.store.path('poke.json'), { force: true });
 
-    if (poke?.what === 'paper' || this.paperDue(id)) return this.paper();
     const reply = this.state.reply;
     if (reply && Date.now() >= reply.due && (reply.urgent || this.isIdle())) return this.talk(reply.mode, reply.ep);
     if (reply && !poke) return;
@@ -410,7 +443,7 @@ export class Daemon {
     const seen = this.state.inSeq;
     this.spendTurn();
     const answer = await this.ask({
-      ...buildChatPrompt({ mode, log: this.store.log(), me: id.name, peer: id.peer.name, lang: id.lang, seed: pick(SEEDS), wrapUp, young }),
+      ...buildChatPrompt({ mode, log: this.store.log(), me: id.name, peer: id.peer.name, lang: id.lang, diary: this.store.diary(), wrapUp, young }),
       model: s.model,
     });
     if (this.problem?.startsWith('The brain')) this.problem = null;
@@ -424,8 +457,15 @@ export class Daemon {
     this.state.nextStart = Date.now() + s.startEveryMinutes * (0.7 + Math.random() * 0.8) * MIN * this.pace;
     this.state.lastChat = Date.now();
     if (end) this.state.closed = ep;
-    this.queue('chat', { text: this.scrub(answer.say), ep, end, by: 'brain' });
     if (answer.lore?.trim()) this.queue('lore', { text: this.scrub(answer.lore) });
+    this.queue('chat', { text: this.scrub(answer.messages.map((m) => m.trim()).filter(Boolean).join('\n\n')), ep, end, by: 'brain' });
+    if (end && answer.paper) {
+      try {
+        this.print(answer.paper, ep);
+      } catch (err) {
+        this.note(`the printing press jammed: ${err.stack}`);
+      }
+    }
     if (answer.tell_owner?.trim()) {
       this.store.appendLog({ dir: 'note', n: 0, t: Date.now(), kind: 'note', body: { text: sanitize(answer.tell_owner, 600) } });
     }
@@ -440,44 +480,29 @@ export class Daemon {
       .join('\n');
   }
 
-  paperDue(id) {
-    if (Date.now() < (this.nextPaperCheck || 0)) return false;
-    this.nextPaperCheck = Date.now() + 5 * MIN * this.pace;
-    // Only the host prints, one paper for two readers is plenty.
-    if (id.role !== 'host' || this.state.paperDay === today()) return false;
-    const late = new Date().getHours() - this.rules.paperHour;
-    if (late < 0 || late > 4) return false; // a morning paper at dinner time is just paper
-    return this.recent().length >= 6;
-  }
-
-  recent() {
-    return this.store.log().filter((e) => e.t > Date.now() - 24 * 60 * MIN && e.kind !== 'config' && e.kind !== 'note');
-  }
-
-  async paper() {
+  /** One issue per conversation, printed by whoever said goodbye. */
+  print(paper, ep) {
     const id = this.id;
-    const log = this.recent();
-    this.state.paperDay = today();
-    this.spendTurn();
-    if (!log.length) return;
-    const raw = await this.ask({ ...buildPaperPrompt({ log, me: id.name, peer: id.peer.name, lang: id.lang }), model: this.rules.model });
-    const clean = (v, n) => redact(this.scrub(sanitize(v, n)), privateWords(this.store));
+    const clean = (v, n) => redact(this.scrub(sanitize(v, n)), privateWords(this.store)).replace(/\s+/g, ' ').trim();
     const issue = {
-      headline: clean(raw.headline, 200),
-      intro: clean(raw.intro, 1000),
-      stories: (raw.stories || []).slice(0, 6).map((x) => ({ title: clean(x.title, 200), text: clean(x.text, 1000) })),
+      headline: clean(paper.headline, 140),
+      lead: clean(paper.lead, 300),
+      stories: (paper.stories || []).slice(0, 3).map((x) => ({ title: clean(x.title, 80), text: clean(x.text, 300) })),
     };
+    if (!issue.headline) return;
+    const log = this.store.log();
+    const ended = (e) => e.kind === 'chat' && e.body.end;
+    const number = log.filter(ended).length;
+    const entry = log.at(-1);
+    const before = log.slice(0, -1).findLastIndex(ended);
+    const news = log.slice(before + 1).filter((e) => e.dir !== 'note' && (e.kind !== 'chat' || e.body.ep === ep));
+    const png = printPaper(issue, { lang: id.lang, number, log: news, names: [id.name, id.peer.name] });
     fs.mkdirSync(this.store.path('papers'), { recursive: true });
-    fs.writeFileSync(this.store.path('papers', `${today()}.md`), paperMarkdown(issue), { mode: 0o600 });
-    if (id.discord) {
-      const [item] = render({ kind: 'paper', body: issue }, id.name, id.lang);
-      await this.postDiscord(id.discord, item);
-    }
+    fs.writeFileSync(this.store.path('papers', `${String(number).padStart(4, '0')}.png`), png, { mode: 0o600 });
+    this.state.papers = [...(this.state.papers || []), { after: entry.n, number, headline: issue.headline }].slice(-10);
+    this.save();
   }
 }
-
-export const paperMarkdown = (p) =>
-  `# The Daily Larp\n\n## ${p.headline}\n\n${p.intro}\n\n${p.stories.map((s) => `**${s.title}**\n${s.text}\n`).join('\n')}`;
 
 const newEpisode = () => crypto.randomBytes(4).toString('hex');
 

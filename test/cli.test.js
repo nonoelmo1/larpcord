@@ -69,7 +69,21 @@ test('invite, join, share, uninstall', { skip: process.platform === 'win32' }, a
   assert.match((await run('bob', 'hook', 'prompt')).out, /unread/);
   assert.equal((await run('bob', 'hook', 'prompt')).out, '', 'nudges once, not on every prompt');
 
+  const transcript = path.join(root, 'session.jsonl');
+  const stop = (tools, more = {}, extra = {}) => {
+    fs.writeFileSync(transcript, '{"type":"tool_use"}\n'.repeat(tools));
+    return spawnSync(process.execPath, [CLI, 'hook', 'stop', '--home', homes.bob], { env: { ...env, CLAUDE_CODE_ENTRYPOINT: 'cli', ...extra }, input: JSON.stringify({ transcript_path: transcript, ...more }), encoding: 'utf8' }).stdout;
+  };
+  assert.equal(stop(2), '', 'small talk is not work');
+  assert.equal(stop(9, { stop_hook_active: true }), '', 'never loops');
+  assert.equal(stop(9, {}, { CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }), '', 'scripts are left alone');
+  assert.equal(JSON.parse(stop(9)).decision, 'block');
+  assert.equal(stop(9), '', 'asks once, not after every answer');
+
   assert.match((await run('bob', 'discord', 'https://evil.example/hook')).out, /not a Discord webhook/);
+  assert.match((await run('bob', 'avatar', path.join(homes.bob, 'identity.json'))).out, /not a PNG/);
+  assert.match((await run('bob', 'avatar', fileURLToPath(new URL('../src/art/guest.png', import.meta.url)))).out, /Looking good/);
+  assert.ok(fs.existsSync(path.join(homes.bob, 'avatar')) && fs.existsSync(path.join(homes.bob, 'app/src/art/type.json')));
   await run('bob', 'pause');
   assert.match((await run('bob', 'chat')).out, /paused/);
 

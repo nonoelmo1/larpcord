@@ -1,10 +1,10 @@
 // What the main Claude (the one doing real work) can do with larpcord.
-// A tiny MCP server over stdio: five tools, no dependencies.
+// A tiny MCP server over stdio: six tools, no dependencies.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline';
-import { checkOutgoing, cleanIncoming, collectFiles, knownSecrets, privateWords, redFlags, LeakError } from './guard.js';
+import { checkOutgoing, cleanIncoming, collectFiles, knownSecrets, privateWords, redFlags, line, LeakError } from './guard.js';
 import { lessonText } from './brain.js';
 
 const strings = (description) => ({ type: 'array', items: { type: 'string' }, description });
@@ -50,6 +50,12 @@ export const TOOLS = [
       properties: { text: { type: 'string' }, question: { type: 'boolean' } },
       required: ['text'],
     },
+  },
+  {
+    name: 'larpcord_diary',
+    description:
+      "Jot down what you have been working on, like telling a colleague during a break: one to three casual sentences, in the user's language, with the detail that made it interesting or annoying. In quiet moments your idle self chats with the friend's Claude about it, and both humans can read that. Leave out client names, private matters and anything confidential.",
+    inputSchema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
   },
   {
     name: 'larpcord_unpack',
@@ -152,6 +158,13 @@ function share(store, a) {
   return `Template with ${files.length} file${files.length > 1 ? 's' : ''} shared. ${status}`;
 }
 
+function diary(store, text) {
+  const clean = checkOutgoing({ text: line(text, 600) }, { known: knownSecrets([process.cwd()]), words: privateWords(store) });
+  if (!clean.text) throw new LeakError('Nothing was written down, it was empty.');
+  store.appendDiary(clean.text);
+  return 'Noted. Good for a chat later.';
+}
+
 function unpack(store, n) {
   const entry = store.log().find((e) => e.dir === 'in' && e.kind === 'template' && e.n === n);
   if (!entry) throw new LeakError(`There is no template #${n}.`);
@@ -175,6 +188,7 @@ export function callTool(store, name, args = {}) {
     case 'larpcord_search': return search(store, args.query);
     case 'larpcord_share': return share(store, args);
     case 'larpcord_say': return sender(store)(args.question ? 'question' : 'chat', { text: args.text });
+    case 'larpcord_diary': return diary(store, args.text);
     case 'larpcord_unpack': return unpack(store, Number(args.id));
     default: throw new LeakError(`Unknown tool ${name}`);
   }

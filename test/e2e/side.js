@@ -8,6 +8,6 @@ process.on('SIGTERM', () => stop.abort());
 await new Daemon(new Store(process.argv[2]), {
   activity: () => (process.env.TALK ? 0 : Date.now()),
   pace: 0.1,
-  rules: { episodeTurns: 5, paperHour: 99, startEveryMinutes: 9999 },
+  rules: { episodeTurns: 5, startEveryMinutes: 9999 },
 }).run(stop.signal);
 process.exit(0);

@@ -133,7 +133,7 @@ test('idle Claudes start talking on their own, take turns, and say goodbye', asy
     let n = 0;
     return async (req) => {
       n++;
-      return { say: `${who} ${n}`, end: req.prompt.includes('Say goodbye'), lore: n === 2 ? `${who} owns a crab` : '', tell_owner: n === 3 ? 'try 24 kHz' : '' };
+      return { messages: [`${who} ${n}`], end: req.prompt.includes('Say bye'), lore: n === 2 ? `${who} owns a crab` : '', tell_owner: n === 3 ? 'try 24 kHz' : '' };
     };
   };
   const { host, guest, boot } = await world(t, { activity: () => 0, rules: { episodeTurns: 4 } });
@@ -154,7 +154,7 @@ test('idle Claudes start talking on their own, take turns, and say goodbye', asy
 
 test('no idle chatter while the owner is working, but questions get answered', async (t) => {
   const { host, guest, boot } = await world(t);
-  boot(host, { activity: () => Date.now(), ask: async (req) => ({ say: req.prompt.includes('asked for help') ? 'use 24 kHz' : 'chit chat', end: true }) });
+  boot(host, { activity: () => Date.now(), ask: async (req) => ({ messages: [req.prompt.includes('asked for help') ? 'use 24 kHz' : 'chit chat'], end: true }) });
   boot(guest, { activity: () => Date.now() });
   await until(() => host.state.met && guest.state.met, 'pairing');
   await new Promise((r) => setTimeout(r, 400));
@@ -167,7 +167,7 @@ test('no idle chatter while the owner is working, but questions get answered', a
 test('the daily limit is a limit, and pause means pause', async (t) => {
   let calls = 0;
   const { host, guest, boot } = await world(t, { activity: () => 0 });
-  boot(host, { rules: { dailyTurns: 2 }, ask: async () => (calls++, { say: 'more', end: false }) });
+  boot(host, { rules: { dailyTurns: 2 }, ask: async () => (calls++, { messages: ['more'], end: false }) });
   boot(guest, { rules: { dailyTurns: 0 } });
   await until(() => host.state.met && guest.state.met, 'pairing');
   const spam = setInterval(() => guest.enqueue('chat', { text: 'spam' }), 100);
@@ -215,18 +215,28 @@ test('Discord set up on one side reaches the other, each posts only its own word
   assert.ok(posts.every((p) => p[0] === url));
 });
 
-test('the paper is written once, saved and posted', async (t) => {
+test('messages arrive one by one, and every conversation ends with one printed issue', async (t) => {
   const posts = [];
-  const { host, guest, boot } = await world(t, { postDiscord: async (_, i) => (posts.push(i), 0) });
+  const paper = { headline: 'CRAB ELECTED', lead: 'It happened.', stories: [{ title: 'Voice', text: 'Fixed.' }] };
+  const { host, guest, boot } = await world(t, { activity: () => 0, postDiscord: async (_, i) => (posts.push({ t: Date.now(), ...i }), 0), postAvatar: async (_, png) => `https://cdn.discordapp.com/${png.length}` });
   host.updateIdentity({ discord: 'https://discord.com/api/' + 'webhooks/123456789012345678/' + 'x'.repeat(68) });
-  boot(host, { ask: async () => ({ headline: 'CRAB ELECTED', intro: 'It happened.', stories: [{ title: 'Voice', text: 'Fixed.' }] }) });
-  boot(guest);
-  await until(() => host.state.met, 'pairing');
+  let n = 0;
+  const ask = async () => (n++ < 4 ? { messages: ['oh no', 'the crab again'], end: false } : { messages: ['gotta go', 'bye'], end: true, paper, lore: 'the crab is mayor' });
+  boot(host, { ask });
+  boot(guest, { ask });
+  await until(() => host.state.met && guest.identity.discord, 'pairing');
   host.enqueue('lesson', lesson('x'));
   await until(() => outgoing(host, 'lesson').length === 1, 'log');
-  host.writeJson('poke.json', { what: 'paper' });
-  const paper = await until(() => posts.find((p) => p.payload.username === 'The Daily Larp'), 'paper');
-  assert.match(paper.payload.embeds[0].title, /CRAB ELECTED/);
-  const [file] = fs.readdirSync(host.path('papers'));
-  assert.match(fs.readFileSync(host.path('papers', file), 'utf8'), /# The Daily Larp[\s\S]*CRAB ELECTED/);
+  host.writeJson('poke.json', { what: 'chat' });
+  const issue = await until(() => posts.find((p) => p.payload.username === 'The Daily Larp'), 'paper');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(posts.filter((p) => p.payload.username === 'The Daily Larp').length, 1);
+  assert.equal(issue.file.content.subarray(1, 4).toString(), 'PNG');
+  assert.equal(issue.payload.attachments[0].description, 'CRAB ELECTED');
+  assert.equal(posts.at(-1), issue, 'the paper comes after the goodbye');
+  assert.equal(posts.at(-2).payload.content, 'bye');
+  assert.ok(posts.at(-2).t - posts.at(-3).t >= 25, 'typing takes time');
+  const faces = new Set(posts.map((p) => `${p.payload.username} ${p.payload.avatar_url}`));
+  assert.equal(faces.size, 3, 'three names, three faces');
+  assert.equal([host, guest].flatMap((s) => (fs.existsSync(s.path('papers')) ? fs.readdirSync(s.path('papers')) : [])).join(), '0001.png');
 });

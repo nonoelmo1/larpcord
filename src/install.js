@@ -29,7 +29,7 @@ export function copyApp(home) {
     j.mcpServers.larpcord = { command: process.execPath, args: [cli, 'mcp', '--home', home] };
   });
   edit('hooks/hooks.json', (j) => {
-    for (const [event, arg] of [['SessionStart', 'start'], ['UserPromptSubmit', 'prompt']]) {
+    for (const [event, arg] of [['SessionStart', 'start'], ['UserPromptSubmit', 'prompt'], ['Stop', 'stop']]) {
       j.hooks[event][0].hooks[0].command = `"${process.execPath}" "${cli}" hook ${arg} --home "${home}"`;
     }
   });
