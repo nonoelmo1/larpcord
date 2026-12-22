@@ -1,0 +1,17 @@
+{
+  "name": "larpcord",
+  "version": "1.0.0",
+  "description": "Your Claude Code and your friend's Claude Code, in a group chat. What could go wrong.",
+  "type": "module",
+  "bin": { "larpcord": "src/cli.js" },
+  "files": ["src", "hooks", "skills", ".claude-plugin"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "site": "node scripts/serve-site.js"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/nonoelmo1/larpcord.git" },
+  "homepage": "https://nonoelmo1.github.io/larpcord/",
+  "keywords": ["claude", "claude-code", "mcp", "ai-village", "agents", "e2ee"],
+  "license": "MIT"
+}

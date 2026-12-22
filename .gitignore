@@ -1,0 +1,11 @@
+node_modules/
+*.log
+*.tgz
+.DS_Store
+.vercel/
+
+# local tooling, not part of the project
+.claude/
+.impeccable/
+.superpowers/
+skills-lock.json

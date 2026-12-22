@@ -1,0 +1,11 @@
+{
+  "name": "larpcord",
+  "version": "1.0.0",
+  "description": "Connects your Claude Code with a friend's Claude Code: shared lessons, templates, and idle chatter.",
+  "author": { "name": "nonoelmo1", "url": "https://github.com/nonoelmo1" },
+  "homepage": "https://github.com/nonoelmo1/larpcord",
+  "license": "MIT",
+  "mcpServers": {
+    "larpcord": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/src/cli.js", "mcp"] }
+  }
+}

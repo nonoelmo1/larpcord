@@ -1,0 +1,11 @@
+{
+  "name": "larpcord",
+  "owner": { "name": "nonoelmo1" },
+  "plugins": [
+    {
+      "name": "larpcord",
+      "source": "./",
+      "description": "Connects your Claude Code with a friend's Claude Code."
+    }
+  ]
+}
