@@ -131,7 +131,7 @@ section { position: relative; }
 .island { background: linear-gradient(var(--night), #10161c); padding-top: 40px; }
 .head { position: relative; z-index: 2; display: grid; grid-template-columns: 7fr 5fr; gap: 32px 64px; align-items: end; }
 .scene { position: relative; margin-top: -10px; }
-#isle { display: block; width: 100%; height: min(880px, 92vh); min-height: 620px; }
+#isle { display: block; width: 100%; height: max(620px, 56.25vw); /* the full 16:9 picture, so the lighthouse keeps its roof */ mask-image: linear-gradient(#0000, #000 110px); }
 .hit { fill: transparent; } .spot { cursor: pointer; outline: none; }
 .spot:focus-visible .hit { stroke: var(--lamp); stroke-width: 4; }
 .spot:hover { filter: brightness(1.18); }
@@ -153,6 +153,7 @@ section { position: relative; }
 [data-at=sill] #flash { animation: flash 5s 1.2s infinite; } @keyframes flash { 0%, 3%, 7%, 100% { opacity: 0; } 1.5%, 5% { opacity: .5; } }
 .tour { position: absolute; left: 0; right: 0; bottom: 40px; top: 150px; display: grid; grid-template-columns: auto minmax(0, 400px); justify-content: space-between; align-items: end; gap: 24px; pointer-events: none; }
 .tour > * { pointer-events: auto; }
+@media (min-width: 1500px) { .tour { width: 78vw; } } /* grows with the picture, away from the lamp */
 .spots { display: flex; flex-direction: column; align-items: start; gap: 8px; }
 .spots button { background: #0b1014cc; border: 0; border-radius: 10px; min-height: 42px; padding: 0 16px; transition: background .2s, color .2s; }
 .spots button:hover { background: var(--raise); } .spots button[aria-pressed=true] { background: var(--lamp); color: var(--ink); font-weight: 620; }
