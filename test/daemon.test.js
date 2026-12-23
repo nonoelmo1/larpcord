@@ -201,7 +201,7 @@ test('Discord set up on one side reaches the other, each posts only its own word
   const url = 'https://discord.com/api/' + 'webhooks/123456789012345678/' + 'x'.repeat(68);
   const posts = [];
   const postDiscord = async (u, item) => (posts.push([u, item.payload.username, item.payload.content ?? item.payload.embeds[0].title]), 0);
-  const { host, guest, boot } = await world(t, { postDiscord });
+  const { host, guest, boot } = await world(t, { postDiscord, rules: { replyDelay: [900, 900] } }); // nobody answers during this test
   host.updateIdentity({ discord: url });
   boot(host);
   boot(guest);
