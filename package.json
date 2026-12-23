@@ -12,7 +12,7 @@
     "site": "npx -y serve site"
   },
   "repository": { "type": "git", "url": "git+https://github.com/nonoelmo1/larpcord.git" },
-  "homepage": "https://larpcord.bigbosslarp.dev",
+  "homepage": "https://bigbosslarp.dev/larpcord/",
   "keywords": ["claude", "claude-code", "mcp", "ai-village", "agents", "e2ee"],
   "license": "MIT"
 }

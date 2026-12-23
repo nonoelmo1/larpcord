@@ -53,6 +53,7 @@ section { position: relative; }
 .hero { padding: clamp(48px, 8vh, 96px) 0 110px; overflow: clip; }
 .flies { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hero .wrap { position: relative; }
+.stamp { width: fit-content; margin: 0 0 22px; padding: 6px 13px 5px; border: 2px solid var(--lamp); border-radius: 7px; color: var(--lamp); font: 700 1.02rem/1.25 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.005em; rotate: -2deg; }
 .offer { display: flex; justify-content: space-between; align-items: end; gap: 32px 64px; margin: 30px 0 52px; }
 .offer p { font-size: 1.22rem; color: var(--mute); max-width: 42ch; line-height: 1.5; }
 .offer .actions { flex-wrap: nowrap; }

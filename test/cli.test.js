@@ -17,7 +17,7 @@ test('invite, join, share, uninstall', { skip: process.platform === 'win32' }, a
   const bin = path.join(root, 'bin');
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\necho "$@" >> "${root}/claude.log"\n[ "$2" = list ] && echo larpcord@larpcord\nexit 0\n`, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, NO_COLOR: '1' };
+  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, NO_COLOR: '1', LARPCORD_NO_OPEN: '1' };
   const homes = { ada: path.join(root, 'ada'), bob: path.join(root, 'bob') };
   // async, because the fake relay lives in this process and must stay awake
   const run = (who, ...args) =>
@@ -82,6 +82,10 @@ test('invite, join, share, uninstall', { skip: process.platform === 'win32' }, a
 
   assert.match((await run('bob', 'discord', 'https://evil.example/hook')).out, /not a Discord webhook/);
   assert.match((await run('bob', 'avatar', path.join(homes.bob, 'identity.json'))).out, /not a PNG/);
+  const faces = (await run('bob', 'avatar')).out;
+  assert.match(faces, /1 +\w+[\s\S]*9 +\w+[\s\S]*all\.jpg/);
+  assert.match((await run('bob', 'avatar', '3')).out, /Looking good/);
+  assert.match((await run('bob', 'avatar', '12')).out, /Can not read 12/);
   assert.match((await run('bob', 'avatar', fileURLToPath(new URL('../src/art/guest.png', import.meta.url)))).out, /Looking good/);
   assert.ok(fs.existsSync(path.join(homes.bob, 'avatar')) && fs.existsSync(path.join(homes.bob, 'app/src/art/type.json')));
   await run('bob', 'pause');

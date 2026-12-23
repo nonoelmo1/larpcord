@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 export const RULES = {
   model: 'sonnet', // good company, easy on the subscription
   dailyTurns: 40, // brain calls per day, the hard spending limit
-  episodeTurns: 8, // our turns per conversation before we say goodnight
+  episodeTurns: 12, // our turns per conversation before we say goodnight
   idleMinutes: 10, // how long the owner's Claude must be quiet before we chat
   startEveryMinutes: 150, // roughly how often we start a conversation ourselves
   replyDelay: [40, 200], // seconds; instant replies are creepy

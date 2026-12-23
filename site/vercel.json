@@ -1,5 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": true,
+  "redirects": [{ "source": "/", "destination": "/larpcord/", "permanent": false }],
   "headers": [
     {
       "source": "/(.*)",
@@ -11,7 +13,7 @@
       ]
     },
     {
-      "source": "/fonts/(.*)",
+      "source": "/larpcord/fonts/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }
   ]

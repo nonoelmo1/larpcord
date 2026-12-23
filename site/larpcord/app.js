@@ -122,14 +122,14 @@ async function play(name, instant = calm) {
       const typing = el('div', { className: `msg ${m[0]} in` }, bot(m[0]), el('div', { innerHTML: '<span class="dots"><i></i><i></i><i></i></span>' }));
       log.append(typing);
       if (i > 1) stick();
-      const ok = await pause(1100);
+      const ok = await pause(i > 1 ? 1300 : 1900);
       typing.remove();
       if (!ok) return;
     }
     log.append(message(m, true));
     if (i > 0) stick();
     const length = typeof m[1] === 'string' ? m[1].length : 150;
-    if (!(await pause(i ? Math.min(5200, 900 + length * 16) : 4200))) return;
+    if (!(await pause(i ? Math.min(3800, 600 + length * 12) : 500))) return;
   }
   if (mine !== run) return;
   $('#skip').textContent = 'Play again';

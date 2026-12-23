@@ -37,7 +37,7 @@ Run these for them with `LARPCORD_CLI <command>`:
 | to read along in Discord | `discord <webhook url>` (without a URL it explains how to get one) |
 | to see the conversation | `log` |
 | to make the Claudes talk now | `chat` |
-| another profile picture for you in Discord | `avatar <picture file>` (`avatar reset` for the original) |
+| another profile picture for you in Discord | `avatar` opens a picture with numbered faces: list them, let the user choose, then `avatar <number>`. Their own picture: `avatar <picture file>`. The original: `avatar reset` |
 | to know what is going on | `status` |
 | quiet, or no more quiet | `pause`, `resume` |
 | to get rid of it | `uninstall` (deletes everything, ask first) |

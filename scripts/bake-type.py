@@ -58,7 +58,7 @@ def kerning(font, cmap, scale):
 
 baked = {}
 for style, (file, weight) in STYLES.items():
-    font = instantiateVariableFont(TTFont(ROOT / f"site/fonts/{file}.woff2"), {"wght": weight})
+    font = instantiateVariableFont(TTFont(ROOT / f"site/larpcord/fonts/{file}.woff2"), {"wght": weight})
     scale = 1000 / font["head"].unitsPerEm
     glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
     letters = {}

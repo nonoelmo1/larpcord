@@ -143,5 +143,5 @@ test('red flags are raised for templates worth a second look', () => {
 
 test('the filter on the website is the real one', () => {
   const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
-  assert.equal(read('../site/filter.js'), read('../src/filter.js'), 'run: cp src/filter.js site/filter.js');
+  assert.equal(read('../site/larpcord/filter.js'), read('../src/filter.js'), 'run: cp src/filter.js site/larpcord/filter.js');
 });

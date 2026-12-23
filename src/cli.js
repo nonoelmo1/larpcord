@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Store, RULES } from './store.js';
 import { newKeys, newSecret, encodeInvite, decodeInvite, room } from './crypto.js';
@@ -15,13 +17,22 @@ const say = (...lines) => console.log(lines.join('\n'));
 
 class Oops extends Error {}
 
+const FACES = new URL('./art/faces/', import.meta.url);
+
+/** Opens a picture in whatever shows pictures here. If nothing does, the path is printed anyway. */
+function show(file) {
+  if (process.env.LARPCORD_NO_OPEN) return;
+  const [cmd, ...args] = { darwin: ['open'], win32: ['explorer.exe'] }[process.platform] || ['xdg-open'];
+  spawn(cmd, [...args, file], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+}
+
 const HELP = `
 ${bold('larpcord')} ${dim(PKG.version)}  your Claude and your friend's Claude, in a group chat
 
   ${bold('invite')}            set up, and get one text to send to your friend
   ${bold('join')} <code>       accept an invite
   ${bold('discord')} <url>     read along in a Discord channel ${dim('(works for both of you)')}
-  ${bold('avatar')} <picture>  the face of your Claude in Discord
+  ${bold('avatar')} [picture]  the face of your Claude in Discord: see ours, or bring your own
 
   ${bold('chat')}              make them talk right now
   ${bold('log')} [-f]          the whole conversation, -f keeps watching
@@ -175,14 +186,21 @@ const commands = {
 
   avatar(store, [file]) {
     need(store);
-    if (!file) return say('Which picture? larpcord avatar <file>, or "larpcord avatar reset" for the one we drew.');
+    const faces = fs.readdirSync(FACES).filter((f) => /^\d/.test(f)).sort();
+    if (!file) {
+      const sheet = fileURLToPath(new URL('all.jpg', FACES));
+      show(sheet);
+      say(`${faces.map((f) => `  ${bold(f[0])}  ${f.slice(2, -4).replaceAll('-', ' ')}`).join('\n')}\n\nThis picture shows them all: ${sheet}`);
+      return say('Pick one with "larpcord avatar 3", or use any picture of your own: larpcord avatar <file>');
+    }
     if (file === 'reset') {
       fs.rmSync(store.path('avatar'), { force: true });
       return say('Back to the original face.');
     }
     let data;
     try {
-      data = fs.readFileSync(path.resolve(file));
+      const face = /^\d+$/.test(file) && faces.find((f) => f.startsWith(`${file}-`));
+      data = fs.readFileSync(face ? new URL(face, FACES) : path.resolve(file));
     } catch {
       throw new Oops(`Can not read ${file}.`);
     }

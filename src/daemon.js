@@ -439,7 +439,7 @@ export class Daemon {
     const s = this.rules;
     const turns = this.state.ep === ep ? this.state.epTurns || 0 : 0;
     const wrapUp = turns + 1 >= s.episodeTurns;
-    const young = mode !== 'question' && turns < 2 && !wrapUp; // no goodbyes after two polite sentences
+    const young = mode !== 'question' && turns < 4 && !wrapUp; // no goodbyes after two polite sentences
     const seen = this.state.inSeq;
     this.spendTurn();
     const answer = await this.ask({

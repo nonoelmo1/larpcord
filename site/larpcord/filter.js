@@ -1,5 +1,5 @@
 // What must not leave the house. Pure functions without imports, so the website
-// can run the very same filter in your browser (site/filter.js is a copy).
+// can run the very same filter in your browser (site/larpcord/filter.js is a copy).
 
 const SECRET_RULES = [
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/],
